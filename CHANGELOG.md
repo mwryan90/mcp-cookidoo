@@ -14,6 +14,8 @@
 - `get_cooking_history`: the recipes Cookidoo recorded as cooked (catalogue and custom), newest
   first, with an optional date range and paging. Says what Cookidoo doesn't record: the
   servings, and whether a recipe was finished or only marked as cooked
+- HTTP mode printed a "Logging error" traceback for every request, because uvicorn's access log
+  can't format redacted records. The access log is now off
 
 ## [2.3.1] - 2026-12-05
 
