@@ -23,7 +23,9 @@ jobs:
       - name: Audit locked dependencies
         run: |
           uv export --locked --all-groups --no-emit-project -o requirements-audit.txt
-          uvx pip-audit@2.10.1 --strict --disable-pip -r requirements-audit.txt
+          # CVE-2026-137940 (Pillow 13.0.0, no fixed release yet) is in ImageMath, which we never use.
+          # Remove the exception once a fixed Pillow is out.
+          uvx pip-audit@2.10.1 --strict --disable-pip -r requirements-audit.txt --ignore-vuln CVE-2026-137940
 
   gitleaks:
     runs-on: ubuntu-latest
