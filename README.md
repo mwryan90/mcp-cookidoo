@@ -15,11 +15,13 @@ This is Ryan Development's copy, which we run for our own households. It is base
 theirs. What we add:
 
 - Saving custom recipes works again: Cookidoo started refusing the old way of saving
+- Recipes that look and cook like Cookidoo's own: a style guide with an example for the assistant,
+  amounts shown on the Thermomix, Cookidoo's symbols, and a check before saving
 - `set_custom_recipe_image`: set a recipe's photo from an image in the chat
 - `get_cooking_history`: the recipes Cookidoo recorded as cooked
 - No false logging errors in HTTP mode
 
-Each is offered to herp75 as a pull request. You're welcome to use this fork, but we don't offer
+The fixes, image and history tools are offered to herp75 as pull requests. You're welcome to use this fork, but we don't offer
 support. We publish no releases or images: the Docker images, bundles and registry entry described
 below are herp75's and don't include our additions. Run it from a checkout to get them.
 
@@ -215,6 +217,7 @@ safety layer on top of your client's approval prompt.
 | `delete_collection` † | destructive | Delete a custom collection (its recipes are kept) |
 | `add_to_collection` / `remove_from_collection` | write / destructive | Add or remove recipes in a custom collection |
 | **Thermomix** | | |
+| `get_recipe_guide` | read | How Cookidoo writes its recipes, with a full example and the device's limits; read before writing one |
 | `get_thermomix_modes` | read | Settings and modes a device supports, with limits and examples |
 | **Account** | | |
 | `connect_to_cookidoo` | read | Check the configuration / force a fresh login (optional, tools log in automatically) |
@@ -258,7 +261,7 @@ slow cooking, fermentation… only exist in catalogue recipes).
 **Target device.** `generate_recipe_structure`, `upload_custom_recipe` and
 `update_custom_recipe` take an optional `device` (`TM5`, `TM6`, `TM7`) and refuse settings that
 device does not support, naming the allowed values. Without it: for an update, the recipe's
-own devices; then `COOKIDOO_DEVICE`; then the devices linked to the account (TM6 rules if a
+own devices (`COOKIDOO_DEVICE` if it is one of them); then `COOKIDOO_DEVICE`; then the devices linked to the account (TM6 rules if a
 TM6 is among them, as TM6-valid steps also run on a TM7); then TM6. Times off the editor's
 grid (10 s steps up to 5 min, 30 s up to 20 min, then whole minutes) only give a warning.
 Which modes exist and which are TM7-only is read from the Cookidoo recipe editor of your
@@ -269,8 +272,11 @@ are only checked when saved again.
 Modes are written with their name, so the text should not repeat it ("then start
 {settings}" rather than "knead {settings}").
 
-`ingredients` links words of the step text (their first occurrence) to a line of the
-ingredient list. Invalid settings and links are rejected. `get_custom_recipe` returns steps
+`ingredients` links words of the step text to a line of the ingredient list; the Thermomix then
+shows that ingredient with its amount. A link may also be part of a line ("30 g water" of "530 g
+water") or something set aside ("reserved …"). In a new recipe, links you leave out are filled in
+where a step first names the ingredient. Refused: invalid settings, settings typed as text ("5 sec/speed 5"), and in a
+new recipe, ingredients no step uses and links to unlisted ones. `get_custom_recipe` returns steps
 in the same format, so a recipe keeps its settings and links when edited.
 
 ## Backup

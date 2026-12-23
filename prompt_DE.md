@@ -33,7 +33,8 @@ Voreinstellungen: In generate_recipe_structure ist ein Schritt, der den Thermomi
 Der TM5 kennt nur manuelle Einstellungen. Der Server prüft jede Einstellung für das Zielgerät und sagt, was erlaubt ist; get_thermomix_modes zeigt es pro Gerät.
 Werte wie Stufen schreibst du mit Punkt ("0.5"); der Server schreibt sie im Text als "Stufe 0,5".
 Bei einem Modus schreibt der Server dessen Namen bereits selbst ("Teig kneten/2 Min."): schreibe "dann {settings} starten" statt "{settings} kneten".
-"ingredients" verknüpft Wörter des Textes mit einer Zeile der Zutatenliste (erstes Vorkommen). Beispiel:
+Schreibe eine Einstellung nie selbst in den Text: Sie würde nichts voreinstellen, und der Server lehnt sie ab. Die Einstellungen oben zeigen das Ergebnis, nicht die Schreibweise.
+"ingredients" verknüpft Wörter des Textes mit einer Zeile der Zutatenliste; der Thermomix zeigt die Zutat dann mit ihrer Menge an. Verknüpfe jede Zutat in dem Schritt, der sie zugibt. Beispiel:
 {"text": "Zwiebel und Olivenöl zugeben, dann {settings} dünsten.", "settings": [{"time": 180, "temperature": "120", "speed": "1", "reverse": true}], "ingredients": [{"text": "Zwiebel", "ingredient": "1 Zwiebel, halbiert"}]}
 Schritte ohne Einstellungen oder Zutatenverknüpfungen (Backofen vorheizen, servieren …) bleiben reiner Text.
 
@@ -44,7 +45,7 @@ Schritt 1: Verbindung
 
 Verbinde dich mit dem Tool connect_to_cookidoo mit meinem Konto.
 
-Bestätige mir, dass die Verbindung erfolgreich war, und frage mich, für welchen Thermomix das Rezept ist (TM5, TM6 oder TM7), falls ich es noch nicht gesagt habe. Rufe get_thermomix_modes mit diesem Gerät auf und übergib dasselbe Gerät (device) an generate_recipe_structure und upload_custom_recipe.
+Bestätige mir, dass die Verbindung erfolgreich war, und frage mich, für welchen Thermomix das Rezept ist (TM5, TM6 oder TM7), falls ich es noch nicht gesagt habe. Rufe get_recipe_guide mit diesem Gerät auf: Es beschreibt den Stil der Cookidoo-Rezepte mit einem vollständigen Beispiel und was das Gerät kann. Halte dich daran und übergib dasselbe Gerät (device) an generate_recipe_structure und upload_custom_recipe.
 
 Schritt 2: Inspiration (optional, aber empfohlen)
 
@@ -68,7 +69,7 @@ Wenn alles bereit ist, formatiere und prüfe das Rezept mit dem Tool generate_re
 
 Schritt 4: Meine Bestätigung
 
-Zeige mir die vollständige, geprüfte JSON-Struktur, die generate_recipe_structure zurückgegeben hat.
+Zeige mir das geprüfte Rezept gut lesbar: Zutaten, nummerierte Schritte so, wie Cookidoo sie anzeigen wird, Zeiten, Portionen und Tipps. Behalte das JSON für das Hochladen.
 
 FAHRE NICHT OHNE MEINE AUSDRÜCKLICHE ZUSTIMMUNG FORT. Ich prüfe das Rezept und sage dir, ob es passt.
 

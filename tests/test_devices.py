@@ -321,6 +321,16 @@ async def test_resolve_from_recipe_tools(svc, monkeypatch):
     assert await svc.resolve_device(None, "01ABC") == ("TM7", "the recipe's devices")
 
 
+async def test_a_recipe_for_several_devices_uses_the_users_own(svc, monkeypatch):
+    async def recipe(recipe_id):
+        return SimpleNamespace(tools=["TM6", "TM7"]), []
+
+    monkeypatch.setattr(svc, "get_custom_recipe", recipe)
+    assert (await svc.resolve_device(None, "01ABC"))[0] == "TM6"
+    monkeypatch.setattr(svc, "settings", replace(svc.settings, device="TM7"))
+    assert (await svc.resolve_device(None, "01ABC"))[0] == "TM7"
+
+
 async def test_resolve_from_setting(svc, monkeypatch):
     monkeypatch.setattr(svc, "settings", replace(svc.settings, device="TM5"))
     assert await svc.resolve_device() == ("TM5", "COOKIDOO_DEVICE")
@@ -483,10 +493,10 @@ async def test_generate_for_tm7_returns_json_then_notes(fake, editor_page):
 async def test_generate_refuses_what_the_upload_would(fake, editor_page):
     """The step is rendered as for the upload: a setting written twice is refused up front."""
     editor_page()
-    step = {"text": "Rice cooker {settings}.", "settings": [{"mode": "rice_cooker"}]}
+    step = {"text": "Start {settings}, {settings}.", "settings": [{"mode": "rice_cooker"}] * 2}
     with pytest.raises(ToolError) as error:
         await generate(device="TM6", steps=[step])
-    assert "- Step 1: 'Rice cooker' is written twice in one step" in str(error.value)
+    assert "- Step 1: 'Rice Cooker' is written twice in one step" in str(error.value)
 
 
 async def test_generate_works_offline_with_builtin_rules(monkeypatch):

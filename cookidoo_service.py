@@ -64,7 +64,7 @@ from devices import (
     parse_editor_html,
 )
 from guided import to_instruction
-from schemas import CustomRecipe
+from schemas import DEFAULT_UNIT, CustomRecipe
 from security import failure_host_trace, redact, register_secret
 
 
@@ -245,6 +245,11 @@ PATCH_SECTIONS = (
     ("workStatus",),
     ("recipeMetadata",),
 )
+
+
+def _hints(recipe: CustomRecipe) -> list[str]:
+    """The hints as one text with a blank line between them, as in Cookidoo's own recipes."""
+    return ["\n\n".join(recipe.hints)] if recipe.hints else []
 
 
 def patch_parts(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -484,7 +489,8 @@ class CookidooService:
                 active_time=recipe.prep_time * 60,
                 total_time=recipe.total_time * 60,
                 tools=[ThermomixMachineType(device)],
-                hints=recipe.hints or [],
+                hints=_hints(recipe),
+                unit_text=recipe.serving_unit or DEFAULT_UNIT,
             )
         )
 
@@ -504,7 +510,8 @@ class CookidooService:
                 serving_size=recipe.servings,
                 active_time=recipe.prep_time * 60,
                 total_time=recipe.total_time * 60,
-                hints=recipe.hints or [],
+                hints=_hints(recipe),
+                unit_text=recipe.serving_unit,  # None keeps the recipe's own
             ),
         )
 
@@ -558,6 +565,9 @@ class CookidooService:
             try:
                 recipe, _ = await self.get_custom_recipe(recipe_id)
                 tools = [getattr(t, "value", str(t)).upper() for t in recipe.tools or []]
+                if (own := self.settings.device) and own in tools:
+                    # Made for several, as copied catalogue recipes are: the user's is what counts
+                    return own, "COOKIDOO_DEVICE, one of the recipe's devices"
                 if device := pick_device(tools):
                     return device, "the recipe's devices"
             except Exception:

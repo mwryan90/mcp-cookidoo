@@ -2,7 +2,7 @@ import pytest
 from cookidoo_api import Cookidoo
 from pydantic import ValidationError
 
-from guided import format_time, from_raw, render, to_instruction
+from guided import format_time, from_raw, readable, render, to_instruction
 from schemas import CustomRecipe, Step
 
 INGREDIENTS = ["1 oignon", "500 g de farine"]
@@ -21,6 +21,7 @@ def test_format_time():
     assert format_time(5) == "5 sec"
     assert format_time(90) == "1 min 30 sec"
     assert format_time(5400) == "1 h 30 min"
+    assert format_time(3600) == "60 min"
     assert format_time(0.5) == "0.5 sec"
 
 
@@ -30,35 +31,35 @@ def test_format_time():
         (
             {"time": 1200, "temperature": "100", "speed": "soft", "reverse": True},
             "20 min/100°C/sens inverse/vitesse mijotage",
-            "20 min/100°C/reverse/stirring speed",
+            "20 min/100°C/\ue003/speed \ue002",
         ),
         ({"time": 1200, "temperature": "varoma", "speed": "1"}, "20 min/Varoma/vitesse 1", None),
-        ({"mode": "dough", "time": 120}, "Pétrin/2 min", "Dough mode/2 min"),
+        ({"mode": "dough", "time": 120}, "Pétrin/2 min", "Dough \ue001/2 min"),
         (
             {"mode": "browning", "time": 300, "temperature": "160", "power": "intense"},
             "Rissolage/5 min/160°C/intense",
-            "Browning/5 min/160°C/intense",
+            "Browning \ue026/5 min/160°C/intense",
         ),
         (
             {"mode": "steaming", "time": 1200, "speed": "1", "accessory": "simmering_basket"},
             "Cuisson vapeur/20 min/panier cuisson/vitesse 1",
-            "Steaming/20 min/simmering basket/speed 1",
+            "Steaming \ue008/20 min/simmering basket/speed 1",
         ),
         (
             {"mode": "turbo", "time": 0.5, "pulses": 3},
             "Turbo/0.5 sec/3 fois",
-            "Turbo/0.5 sec/3 times",
+            "Turbo \ue00b/0.5 sec/3 times",
         ),
-        ({"mode": "rice_cooker"}, "Rice cooker", "Rice cooker"),
+        ({"mode": "rice_cooker"}, "Rice cooker", "Rice Cooker \ue00d"),
         (
             {"mode": "warm_up", "temperature": "65", "speed": "soft"},
             "Réchauffage/65°C/vitesse mijotage",
-            "Warm up/65°C/stirring speed",
+            "Warm Up \ue019/65°C/speed \ue002",
         ),
         (
             {"mode": "blend", "time": 60, "speed": "10"},
             "Mixage/1 min/vitesse 10",
-            "Blend/1 min/speed 10",
+            "Blend \ue01e/1 min/speed 10",
         ),
     ],
 )
@@ -171,7 +172,18 @@ def test_several_settings_and_ingredient_links():
     sent = wire(instruction)
     assert sent["annotations"][2] == {
         "type": "INGREDIENT",
-        "data": {"description": "1 oignon"},
+        "data": {
+            "description": {
+                "text": "1 oignon",
+                "annotations": [
+                    {
+                        "type": "VOLUME",
+                        "position": {"offset": 0, "length": 1},
+                        "data": {"amount": 1},
+                    }
+                ],
+            }
+        },
         "position": {"offset": 7, "length": 8},
     }
     assert from_raw(sent) == original
@@ -277,12 +289,65 @@ def test_step_checks():
         step("Mixer.", ingredients=[{"text": "farine", "ingredient": "500 g de farine"}])
     with pytest.raises(ValidationError, match="step object"):
         CustomRecipe(name="x", ingredients=["a"], steps=["Mixer {settings}."])
-    with pytest.raises(ValidationError, match="ingredient list"):
-        CustomRecipe(
-            name="x",
-            ingredients=["a"],
-            steps=[step("Ajouter le sel.", ingredients=[{"text": "le sel", "ingredient": "sel"}])],
-        )
+
+
+@pytest.mark.parametrize(
+    ("stored", "words"),
+    [
+        ("Cook 20 min/100°C/\ue003/speed \ue002.", "Cook 20 min/100°C/reverse/stirring speed."),
+        ("Knead Dough \ue001/2 min.", "Knead Dough/2 min."),
+        ("Cook Slow Cook \ue018/7 h/80°C.", "Cook Slow Cook/7 h/80°C."),
+        ("Fry 13 min/100°C/\ue003/\ue002.", "Fry 13 min/100°C/reverse/stirring speed."),
+        ("Then \uf123.", "Then [?]."),
+        ("Mix and/or stir .", "Mix and/or stir ."),
+    ],
+)
+def test_icons_are_readable_in_the_chat(stored, words):
+    assert readable(stored, "en-AU") == words
+
+
+def test_links_are_placed_on_the_ingredient_not_inside_another_word():
+    text = "Boil the water, add oil, then more water {settings}."
+    original = step(
+        text,
+        {"time": 5, "speed": "5"},
+        ingredients=[
+            {"text": "water", "ingredient": "500 g water"},
+            {"text": "oil", "ingredient": "20 g oil"},
+            {"text": "water", "ingredient": "30 g water"},
+        ],
+    )
+    sent = wire(to_instruction(original, "en-GB"))
+    offsets = [a["position"]["offset"] for a in sent["annotations"][1:]]
+    assert offsets == [text.index("water"), text.index("oil,"), text.rindex("water")]
+    assert from_raw(sent) == original
+
+
+def test_shared_links_of_a_copied_recipe_can_be_saved_again():
+    shared = step(
+        "Add salt and pepper.",
+        ingredients=[
+            {"text": "salt and pepper", "ingredient": "1 tsp salt"},
+            {"text": "salt and pepper", "ingredient": "1 pinch pepper"},
+        ],
+    )
+    sent = wire(to_instruction(shared, "en-GB"))
+    assert [a["position"]["offset"] for a in sent["annotations"]] == [4, 4]
+    assert from_raw(sent) == shared
+
+
+def test_a_link_on_a_repeated_word_stays_where_it_is():
+    text = "Chop 5 sec/speed 5. Discard the soaking water. Add water and salt."
+    link = {"type": "INGREDIENT", "data": {"description": {"text": "500 g water"}}}
+    link["position"] = {"offset": text.rindex("water"), "length": 5}
+    chop = {
+        "type": "TTS",
+        "data": {"time": 5, "speed": "5"},
+        "position": {"offset": 5, "length": 13},
+    }
+    read = from_raw({"type": "STEP", "text": text, "annotations": [chop, link]})
+    assert [(i.text, i.ingredient) for i in read.ingredients] == [("Add water", "500 g water")]
+    assert wire(to_instruction(read, "en-GB"))["annotations"][1]["position"]["offset"] == 47
 
 
 def test_format_time_german():

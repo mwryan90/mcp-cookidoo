@@ -126,6 +126,7 @@
         "ingredients",
         "name",
         "prep_time",
+        "serving_unit",
         "servings",
         "steps",
         "total_time"
@@ -175,6 +176,15 @@
       "openWorldHint": true,
       "params": [
         "recipe_id"
+      ]
+    },
+    "get_recipe_guide": {
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": true,
+      "params": [
+        "device"
       ]
     },
     "get_shopping_list": {

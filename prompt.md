@@ -21,7 +21,7 @@ Example of a good instruction:
 "Place the onion, halved, into the mixing bowl, then chop 5 sec / speed 5. Scrape down the sides of the mixing bowl with the spatula."
 "Add the olive oil and sauté for 3 min / 120°C / reverse 🔄 / speed 1."
 
-Preset settings: in generate_recipe_structure, a step that uses the Thermomix is an object, not text. Its text holds one {settings} placeholder per setting; the server writes the setting there ("3 min/120°C/reverse/speed 1", "Dough mode/2 min"…) and presets it on the Thermomix. Each setting's "mode" picks its fields (allowed values are in the tool schema):
+Preset settings: in generate_recipe_structure, a step that uses the Thermomix is an object, not text. Its text holds one {settings} placeholder per setting; the server writes the setting there ("3 min/120°C/speed 1", "Dough/2 min"…, with Cookidoo's own symbols for reverse and stirring speed) and presets it on the Thermomix. Each setting's "mode" picks its fields (allowed values are in the tool schema):
 - manual (default, every Thermomix): time in seconds (99 min max), optional temperature ("37" to "120" °C, or "varoma" on the TM6 only), speed ("soft" for the stirring speed, or "0.5" to "10"; at most "6" with a temperature), reverse;
 - "dough" (TM6/TM7): time, 20 min max;
 - "browning" (TM7 only): time (30 min max), temperature "140" to "160", power "gentle" or "intense";
@@ -31,8 +31,9 @@ Preset settings: in generate_recipe_structure, a step that uses the Thermomix is
 - "warm_up" (TM6/TM7): temperature "37" to "90" and speed "soft", "1" or "2", no time;
 - "blend" (TM6/TM7): time 10 s to 5 min and speed "6" to "8".
 The TM5 supports manual settings only. The server checks every setting against the target device and says what is allowed; get_thermomix_modes lists it per device.
-For a mode, the server already writes its name ("Dough mode/2 min"): write "then start {settings}" rather than "knead {settings}".
-"ingredients" links words of the text to a line of the ingredient list (first occurrence). Example:
+For a mode, the server already writes its name ("Dough/2 min"): write "then start {settings}" rather than "knead {settings}".
+Never type a setting into the text yourself: it would preset nothing, and the server refuses it. The settings above are how they read, not how to write them.
+"ingredients" links words of the text to a line of the ingredient list; the Thermomix then shows that ingredient with its amount. Link every ingredient in the step that adds it. Example:
 {"text": "Add the onion and the olive oil, then sauté {settings}.", "settings": [{"time": 180, "temperature": "120", "speed": "1", "reverse": true}], "ingredients": [{"text": "the onion", "ingredient": "1 onion, halved"}]}
 Steps without settings or ingredient links (preheating the oven, serving…) stay plain text.
 
@@ -43,7 +44,7 @@ Step 1: Connection
 
 Use the connect_to_cookidoo tool to connect to my account.
 
-Confirm to me that the connection was successful, and ask me which Thermomix the recipe is for (TM5, TM6 or TM7) unless I already said so. Call get_thermomix_modes with that device, and pass the same device to generate_recipe_structure and upload_custom_recipe.
+Confirm to me that the connection was successful, and ask me which Thermomix the recipe is for (TM5, TM6 or TM7) unless I already said so. Call get_recipe_guide with that device: it has the house style of Cookidoo recipes, a full example and what the device supports. Follow it, and pass the same device to generate_recipe_structure and upload_custom_recipe.
 
 Step 2: Inspiration (Optional but recommended)
 
@@ -59,15 +60,17 @@ Create the content for the new recipe:
 
 A catchy title.
 
-A clear list of ingredients (format: one ingredient per line).
+A clear list of ingredients in the order they are used, one per line: amount (grams for everything weighed, liquids too), name, preparation after a comma.
+
+Hints, the first one "You will need: …" with the equipment besides the Thermomix.
 
 Detailed preparation steps, following the Thermomix Writing Guidelines above (format: one step per line).
 
-Once you have all these elements, use the generate_recipe_structure tool with the correct arguments (name, ingredients, steps, servings, etc.) to format and validate the recipe.
+Once you have all these elements, use the generate_recipe_structure tool with the correct arguments (name, ingredients, steps, servings, etc.) to format and validate the recipe. If it returns suggestions, apply the ones that fit and call it again.
 
 Step 4: My Confirmation
 
-Show me the complete and validated JSON structure that the generate_recipe_structure tool returned.
+Show me the validated recipe in readable form: ingredients, numbered steps as Cookidoo will show them, times, servings and hints. Keep the JSON for the upload.
 
 DO NOT PROCEED WITHOUT MY EXPLICIT APPROVAL. I will review the recipe and tell you if it's good to go.
 

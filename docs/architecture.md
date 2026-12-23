@@ -14,6 +14,8 @@ short text for the model. Everything that talks to Cookidoo goes through the ser
 | `cookidoo_service.py` | `CookidooSettings` (from the environment), `CookidooService`: login and session, one method per Cookidoo operation, device resolution, the mode catalog |
 | `schemas.py` | Pydantic models of the recipe JSON: `CustomRecipe`, `Step`, the settings per mode |
 | `guided.py` | Steps ↔ Cookidoo annotations: writes settings into the step text (en/fr/de) and back (`to_instruction`, `from_raw`) |
+| `recipe_style.py` | What makes a recipe look like Cookidoo's own: amounts in ingredients, completing and placing links (`tidy`, `place_links`), settings typed as text, `review` |
+| `recipe_guide.py` | The writing guide and example returned by `get_recipe_guide` |
 | `devices.py` | TM5/TM6/TM7 limits (`MODE_RULES`), `check_steps`, `ModeCatalog`, the editor-page parser |
 | `recipe_images.py` | Image path allowlist, validation and re-encoding, the signed Cloudinary upload |
 | `security.py` | Secret redaction (logs and errors), ID validation, HTTP bearer-token middleware, bind checks |
@@ -49,12 +51,13 @@ short text for the model. Everything that talks to Cookidoo goes through the ser
 ```
 generate_recipe_structure / upload_custom_recipe / update_custom_recipe
   └─ CustomRecipe (schemas.py)               JSON shape and value types
-  └─ _check_device (server.py)
+  └─ _check (server.py)
        ├─ resolve_device                     argument → recipe's devices → COOKIDOO_DEVICE
        │                                     → linked devices → TM6
        ├─ get_mode_catalog                   editor page of an own recipe, cached 1 h,
        │                                     else BUILTIN_CATALOG (it only restricts)
        ├─ check_steps (devices.py)           limits per mode and device
+       ├─ tidy, review (recipe_style.py)     missing links, typed settings, unused ingredients
        └─ to_instruction (guided.py)         rendered as for the upload
   └─ create/update (cookidoo_service.py)     annotations sent to Cookidoo
 ```

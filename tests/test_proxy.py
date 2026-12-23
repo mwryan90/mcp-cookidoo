@@ -167,7 +167,19 @@ def test_network_cause_shows_only_class_and_host():
     error.__cause__ = ClientResponseError(info, (), status=502, message=f"bad {EMAIL}")
     assert network_cause(error) == "ClientResponseError to cookidoo.ch:443"
     message = str(tool_error("Search failed", error))
-    assert message == "Search failed: wrapped (ClientResponseError to cookidoo.ch:443)"
+    assert message == (
+        "Search failed: wrapped. In short, Cookidoo has a problem (HTTP 502): try again in a few "
+        "minutes. (ClientResponseError to cookidoo.ch:443)"
+    )
+
+
+def test_rate_limits_say_to_wait():
+    error = RuntimeError("Copy failed due to request exception.")
+    info = RequestInfo(
+        URL("https://cookidoo.ch/x"), "GET", headers={}, real_url=URL("https://cookidoo.ch/x")
+    )  # type: ignore[arg-type]
+    error.__cause__ = ClientResponseError(info, (), status=429)
+    assert "too many requests (HTTP 429): wait a minute" in str(tool_error("Copy failed", error))
 
 
 def test_errors_without_a_network_cause_are_unchanged():

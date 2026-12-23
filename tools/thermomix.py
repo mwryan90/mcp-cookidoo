@@ -10,6 +10,7 @@ from devices import (
     Device,
     describe_time,
 )
+from recipe_guide import GUIDE
 from tools.common import READ_ONLY, tool
 
 _EXAMPLES = {
@@ -46,11 +47,25 @@ def _limits(mode: str, device: Device) -> str:
 
 
 @tool(READ_ONLY)
+async def get_recipe_guide(device: Device | None = None) -> str:
+    """
+    How to write a custom recipe that looks and cooks like one of Cookidoo's own: ingredient
+    list, steps, settings, equipment and hints, with a complete example, followed by what the
+    device supports (the output of get_thermomix_modes). Call it once before writing or
+    converting a recipe.
+
+    Args:
+        device: "TM5", "TM6" or "TM7". Default: as for generate_recipe_structure
+    """
+    return f"{GUIDE}\n{await get_thermomix_modes(device)}"
+
+
+@tool(READ_ONLY)
 async def get_thermomix_modes(device: Device | None = None) -> str:
     """
     List the Thermomix settings and modes a device supports, with their limits and an example
-    of each, as accepted by generate_recipe_structure. Call it before writing a recipe that
-    uses modes. Modes are read from the Cookidoo recipe editor when possible.
+    of each, as accepted by generate_recipe_structure. Part of get_recipe_guide.
+    Modes are read from the Cookidoo recipe editor when possible.
 
     Args:
         device: "TM5", "TM6" or "TM7". Default: as for generate_recipe_structure

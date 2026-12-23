@@ -2,7 +2,30 @@
 
 ## [Unreleased]
 
+### Changed
+- **Custom recipes are saved the way Cookidoo stores its own.** Ingredient links carry their amount,
+  so the Thermomix shows what to weigh in; English settings use Cookidoo's labels and symbols
+  ("Dough", reverse, stirring speed); hints are separated by a blank line. Checked against
+  catalogue recipes copied into an account
+- `generate_recipe_structure`, `upload_custom_recipe` and `update_custom_recipe` refuse Thermomix
+  settings typed as text ("5 sec/speed 5"), which preset nothing, and the error gives the settings
+  to use. After an idea in alexandrepa/mcp-cookidoo#10. A new recipe is also refused when no step
+  uses a listed ingredient or a link names an unlisted one
+- New recipes: missing ingredient links are filled in where a step first names the ingredient, and the output
+  suggests what would bring the recipe closer to Cookidoo's (order of use, grams, times)
+- An ingredient link may be part of a listed ingredient ("30 g water" of "530 g water") or something
+  set aside ("reserved …"), as in Cookidoo's recipes. Before, a copied recipe with such links could
+  not be saved again
+- `get_recipe_details` writes Cookidoo's symbols as words ("reverse", "stirring speed") instead of
+  leaving gaps, and says when a program's settings are only shown on the Thermomix
+- Errors say what an HTTP status means, e.g. "too many requests (HTTP 429): wait a minute". After
+  part of alexandrepa/mcp-cookidoo#16
+- Updating a recipe made for several Thermomix models checks it for `COOKIDOO_DEVICE` when that is
+  one of them, instead of always the TM6
+- fastmcp 4.2.6, pydantic 2.14.4, httpx 0.29, ruff 0.17.6
+
 ### Fixed
+- An ingredient link could be placed inside another word ("oil" in "Boil the oil")
 - `upload_custom_recipe` and `update_custom_recipe` failed with "Update custom recipe failed due
   to request exception", and creating left an empty recipe behind. Cookidoo now refuses a save
   that mixes sections of its editor, so recipes are saved one section at a time. It also refuses
@@ -11,6 +34,9 @@
   can't format redacted records. The access log is now off
 
 ### Added
+- `get_recipe_guide`: how Cookidoo writes its recipes (ingredients, steps, equipment, hints), with
+  a complete example and the device's limits, for the assistant to read before writing one
+- `serving_unit`: what the servings count when not portions, e.g. "piece"
 - `set_custom_recipe_image`: set a custom recipe's photo from an image in the chat. ChatGPT
   passes the file itself (`openai/fileParams`); other clients can give a public https address
 - `get_cooking_history`: the recipes Cookidoo recorded as cooked (catalogue and custom), newest

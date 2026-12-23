@@ -17,8 +17,19 @@ from schemas import CustomRecipe, Step
 RECIPE = {
     "name": "Cookies",
     "ingredients": ["200 g flour", "100 g butter"],
-    "steps": ["Mix 20 sec/speed 4", "Bake 12 min at 180°C"],
+    "steps": [
+        {
+            "text": "Mix flour and butter.",
+            "settings": [],
+            "ingredients": [
+                {"text": "flour", "ingredient": "200 g flour"},
+                {"text": "butter", "ingredient": "100 g butter"},
+            ],
+        },
+        "Bake 12 min at 180°C",
+    ],
     "servings": 6,
+    "serving_unit": None,
     "prep_time": 15,
     "total_time": 30,
     "hints": None,
@@ -64,7 +75,7 @@ async def test_generate_recipe_structure_round_trips_to_upload(service):
         "generate_recipe_structure",
         name="Cookies",
         ingredients="200 g flour\n100 g butter",
-        steps="1. Mix 20 sec/speed 4\n2) Bake 12 min at 180°C",
+        steps="1. Mix flour and butter.\n2) Bake 12 min at 180°C",
         servings=6,
         prep_time=15,
         total_time=30,
@@ -73,7 +84,9 @@ async def test_generate_recipe_structure_round_trips_to_upload(service):
 
     text = await call("upload_custom_recipe", recipe_json=generated)
     assert "01ABC" in text
-    assert "Steps as shown on Cookidoo:\n  1. Mix 20 sec/speed 4\n  2. Bake 12 min at 180°C" in text
+    assert (
+        "Steps as shown on Cookidoo:\n  1. Mix flour and butter.\n  2. Bake 12 min at 180°C" in text
+    )
     service.create_custom_recipe.assert_awaited_once_with(CustomRecipe(**RECIPE), "TM6")
 
 
@@ -83,6 +96,7 @@ async def test_upload_and_update_show_the_rendered_german_steps(service, monkeyp
     service.update_custom_recipe.return_value = SimpleNamespace(name="Suppe", id="01X", url="u")
     recipe = {
         **RECIPE,
+        "ingredients": ["1 Zwiebel, halbiert"],
         "steps": [
             {
                 "text": "Zwiebel dünsten {settings}.",
@@ -104,12 +118,13 @@ async def test_generate_keeps_commas_and_accepts_lists(service):
         "generate_recipe_structure",
         name="Quiche",
         ingredients=["300 g potatoes, sliced", "2 eggs"],
-        steps="1. Slice 5 sec/speed 5\n- Bake 30 min, 180°C",
+        steps="1. Slice, then rest\n- Bake potatoes and eggs 30 min, 180°C",
         hints="Serve warm, with salad",
     )
     recipe = json.loads(generated)
     assert recipe["ingredients"] == ["300 g potatoes, sliced", "2 eggs"]
-    assert recipe["steps"] == ["Slice 5 sec/speed 5", "Bake 30 min, 180°C"]
+    assert recipe["steps"][0] == "Slice, then rest"
+    assert recipe["steps"][1]["text"] == "Bake potatoes and eggs 30 min, 180°C"
     assert recipe["hints"] == ["Serve warm, with salad"]
 
 
@@ -200,6 +215,7 @@ def custom_recipe(steps, ingredients):
         name="Soupe",
         ingredients=ingredients,
         serving_size=6,
+        unit_text="portion",
         active_time=900,
         total_time=1800,
         hints=[],
@@ -210,7 +226,7 @@ def custom_recipe(steps, ingredients):
 
 
 async def test_get_custom_recipe_returns_editable_json(service):
-    recipe, raw = custom_recipe(RECIPE["steps"], RECIPE["ingredients"])
+    recipe, raw = custom_recipe(CustomRecipe(**RECIPE).steps, RECIPE["ingredients"])
     recipe.name = "Cookies"
     service.get_custom_recipe.return_value = (recipe, raw)
     text = await call("get_custom_recipe", recipe_id="01ABC")
@@ -237,12 +253,12 @@ async def test_generate_accepts_structured_steps(service):
         name="Soupe",
         ingredients=["1 oignon"],
         steps=[
-            "1. Éplucher l'oignon.",
+            "1. Éplucher.",
             SAUTE,
             {"text": "Pétrir {settings}.", "settings": [{"mode": "dough", "time": 120}]},
         ],
     )
-    assert json.loads(generated)["steps"] == ["Éplucher l'oignon.", SAUTE, KNEAD]
+    assert json.loads(generated)["steps"] == ["Éplucher.", SAUTE, KNEAD]
 
 
 @pytest.mark.parametrize(
@@ -339,6 +355,21 @@ async def test_prompt_inserts_dish():
         )
     text = result.messages[0].content.text
     assert '"Risotto"' in text and "[" not in text.splitlines()[2]
+
+
+async def test_hints_and_serving_unit_are_saved_as_cookidoo_does(monkeypatch):
+    api = SimpleNamespace(create_custom_recipe=AsyncMock(), update_custom_recipe=AsyncMock())
+    svc = CookidooService(CookidooSettings(email="a@b.c", password="x"))
+    monkeypatch.setattr(svc, "client", AsyncMock(return_value=api))
+    recipe = CustomRecipe(**{**RECIPE, "hints": ["You will need: tray.", "Serve warm."]})
+    await svc.create_custom_recipe(recipe)
+    await svc.update_custom_recipe("01ABC", recipe)
+    created = api.create_custom_recipe.await_args.args[0]
+    assert created.hints == ["You will need: tray.\n\nServe warm."]
+    assert created.unit_text == "portion"
+    assert api.update_custom_recipe.await_args.args[1].unit_text is None  # keeps its own
+    await svc.create_custom_recipe(recipe.model_copy(update={"serving_unit": "piece"}))
+    assert api.create_custom_recipe.await_args.args[0].unit_text == "piece"
 
 
 def test_settings_from_env(monkeypatch):
@@ -443,7 +474,8 @@ async def test_generate_strips_numbering_but_not_quantities(service):
         steps="1. Wasser einfüllen.\n1.5 l Wasser in den Mixtopf\n2-3 Minuten später rühren\n"
         "-20 °C Tiefkühler\n- Servieren\n2) Fertig",
     )
-    assert json.loads(generated)["steps"] == [
+    steps = [s if isinstance(s, str) else s["text"] for s in json.loads(generated)["steps"]]
+    assert steps == [
         "Wasser einfüllen.",
         "1.5 l Wasser in den Mixtopf",
         "2-3 Minuten später rühren",

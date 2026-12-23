@@ -126,9 +126,35 @@ def network_cause(error: BaseException) -> str | None:
     return None
 
 
+# What a refusal by Cookidoo means for the user, by HTTP status
+_ADVICE = {
+    400: "Cookidoo refused the data (HTTP 400)",
+    401: "Cookidoo refused the login (HTTP 401): call connect_to_cookidoo, then try again",
+    403: "this account may not do that (HTTP 403), e.g. without a Cookidoo subscription",
+    404: "Cookidoo has nothing with this ID (HTTP 404): check it, it may have been deleted",
+    429: "too many requests (HTTP 429): wait a minute, then try again once",
+}
+
+
+def http_advice(error: BaseException) -> str | None:
+    """What the HTTP status behind a failed call means, or None without one."""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, ClientResponseError) and current.status:
+            if current.status >= 500:
+                return f"Cookidoo has a problem (HTTP {current.status}): try again in a few minutes"
+            return _ADVICE.get(current.status, f"HTTP {current.status}")
+        current = current.__cause__ or current.__context__
+    return None
+
+
 def tool_error(message: str, error: BaseException) -> ToolError:
     """A ToolError for a failed Cookidoo call, with secrets removed from the message."""
     text = f"{message}: {error}"
+    if advice := http_advice(error):
+        text = f"{text.rstrip('. ')}. In short, {advice}."
     if cause := network_cause(error):
         text += f" ({cause})"
         _log.warning("%s: %s", message, cause)

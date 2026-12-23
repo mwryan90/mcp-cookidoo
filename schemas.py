@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Discriminator, Field, Tag, model_validator
 
 PLACEHOLDER = "{settings}"
+DEFAULT_UNIT = "portion"
 MAX_TIME = 359940  # 99 h 59 min, the longest duration Cookidoo accepts
 # Sanity limits for a whole recipe. Cookidoo stores more (tested up to 200 servings and
 # 100,000 min); catalogue recipes copied as custom ones often have 24 or more servings and
@@ -134,7 +135,15 @@ class IngredientLink(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(..., min_length=1, description='Words of the step text, e.g. "les oignons"')
-    ingredient: str = Field(..., min_length=1, description="The ingredient line, exactly as listed")
+    ingredient: str = Field(
+        ...,
+        min_length=1,
+        description=(
+            "The ingredient line exactly as listed, shown on the Thermomix with its amount. If "
+            'the step uses only part of it: that part ("30 g water" of "530 g water"), or '
+            '"reserved …" for what an earlier step set aside'
+        ),
+    )
 
 
 class Step(BaseModel):
@@ -179,22 +188,31 @@ class CustomRecipe(BaseModel):
             "example": {
                 "name": "Chocolate Chip Cookies",
                 "ingredients": [
-                    "200g flour",
-                    "100g butter",
-                    "100g sugar",
+                    "120 g butter, softened, cut into pieces",
+                    "100 g brown sugar",
                     "1 egg",
-                    "100g chocolate chips",
+                    "200 g plain flour",
+                    "100 g dark chocolate chips",
                 ],
                 "steps": [
-                    "Mix butter and sugar until creamy",
-                    "Add egg and mix well",
-                    "Add flour and chocolate chips",
-                    "Bake at 180°C for 12 minutes",
+                    "Preheat oven to 180°C. Line a baking tray with baking paper and set aside.",
+                    {
+                        "text": "Place butter and brown sugar into mixing bowl and mix {settings}.",
+                        "settings": [{"time": 30, "speed": "4"}],
+                        "ingredients": [
+                            {
+                                "text": "butter",
+                                "ingredient": "120 g butter, softened, cut into pieces",
+                            },
+                            {"text": "brown sugar", "ingredient": "100 g brown sugar"},
+                        ],
+                    },
                 ],
-                "servings": 6,
+                "servings": 20,
+                "serving_unit": "piece",
                 "prep_time": 15,
                 "total_time": 30,
-                "hints": ["Don't overmix the dough", "Cookies will firm up as they cool"],
+                "hints": ["You will need: baking tray, baking paper and wire rack."],
             }
         }
     )
@@ -209,6 +227,12 @@ class CustomRecipe(BaseModel):
         min_length=1,
     )
     servings: int = Field(default=4, description="Number of servings", ge=1, le=MAX_SERVINGS)
+    serving_unit: str | None = Field(
+        default=None,
+        description='What servings counts if not portions, in the singular, e.g. "piece"',
+        min_length=1,
+        max_length=30,
+    )
     prep_time: int = Field(
         default=30, description="Preparation time in minutes", ge=1, le=MAX_MINUTES
     )
@@ -224,11 +248,6 @@ class CustomRecipe(BaseModel):
                 raise ValueError(
                     f"Step {number}: {PLACEHOLDER} needs a step object with its settings"
                 )
-            for link in [] if isinstance(step, str) else step.ingredients:
-                if link.ingredient not in self.ingredients:
-                    raise ValueError(
-                        f"Step {number}: {link.ingredient!r} is not in the ingredient list"
-                    )
         return self
 
     @model_validator(mode="after")

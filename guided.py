@@ -5,19 +5,21 @@ Converts structured steps to and from the Cookidoo annotations that preset the T
 (time, temperature, speed, direction, modes) and link ingredient mentions to the list.
 """
 
+import re
 from collections.abc import Mapping
 
 from cookidoo_api import (
     CookidooCustomAnnotation,
     CookidooCustomRecipe,
-    CookidooIngredientAnnotation,
     CookidooInstruction,
     CookidooTemperatureSetting,
     CookidooTTSAnnotation,
 )
 from pydantic import TypeAdapter, ValidationError
 
+from recipe_style import amount_annotations, blank, place, place_links
 from schemas import (
+    DEFAULT_UNIT,
     MAX_MINUTES,
     PLACEHOLDER,
     BlendSettings,
@@ -56,7 +58,7 @@ _WORDS = {
         "speed": "speed",
         "soft": "stirring speed",
         "reverse": "reverse",
-        "dough": "Dough mode",
+        "dough": "Dough",
         "browning": "Browning",
         "gentle": "gentle",
         "intense": "intense",
@@ -66,8 +68,8 @@ _WORDS = {
         "varoma_and_simmering_basket": "Varoma and simmering basket",
         "turbo": "Turbo",
         "pulses": "{n} times",
-        "rice_cooker": "Rice cooker",
-        "warm_up": "Warm up",
+        "rice_cooker": "Rice Cooker",
+        "warm_up": "Warm Up",
         "blend": "Blend",
     },
     # Notation of the cookidoo.de recipe editor, as recorded by tobilektri/mcp-cookidoo (MIT,
@@ -102,14 +104,41 @@ _ACCESSORIES = {
 }
 _SETTINGS = TypeAdapter(StepSettings)
 
+# Symbols of Cookidoo's icon font (Unicode private use area). Its editor writes them into the
+# text of a setting ("Dough \ue001/2 min", "10 min/100°C/\ue003/speed \ue002"); Cookidoo and the
+# Thermomix draw them as icons. Verified for English, so other languages keep words.
+STIR_ICON, REVERSE_ICON = "\ue002", "\ue003"
+_MODE_ICONS = {
+    "dough": "\ue001",
+    "steaming": "\ue008",
+    "turbo": "\ue00b",
+    "rice_cooker": "\ue00d",
+    "warm_up": "\ue019",
+    "blend": "\ue01e",
+    "browning": "\ue026",
+}
+# Modes that only catalogue recipes have: slow cook, fermentation, thicken
+_OTHER_MODE_ICONS = "\ue018\ue02e\ue031"
+_UNPUBLISHED = re.compile(r"High Temp\. ?\ue026")
+UNKNOWN_ICON = "[?]"
+
 
 def _words(language: str) -> dict[str, str]:
     return _WORDS.get(language.split("-")[0].lower(), _WORDS["en"])
 
 
-def label(key: str, language: str) -> str:
-    """A word of the Thermomix notation in the language, e.g. label("reverse", "de-CH")."""
-    return _words(language)[key]
+def readable(text: str, language: str = "en") -> str:
+    """Step text with Cookidoo's icons turned back into words, for the chat and for files."""
+    if not re.search("[\ue000-\uf8ff]", text):
+        return text
+    words = _words(language)
+    text = _UNPUBLISHED.sub("High Temp. (time and temperature only shown on the Thermomix)", text)
+    text = re.sub(rf"(?:\b{words['speed']}\s*)?{STIR_ICON}", words["soft"], text)
+    text = text.replace(REVERSE_ICON, words["reverse"])
+    text = re.sub(f" ?[{''.join(_MODE_ICONS.values())}{_OTHER_MODE_ICONS}]", "", text)
+    text = re.sub("[\ue000-\uf8ff]", UNKNOWN_ICON, text)
+    # What an icon leaves behind: "Dough /2 min", "100°C//speed 1"
+    return re.sub(r"[ \t]+([/.,])", r"\1", re.sub(r"/{2,}", "/", text))
 
 
 def format_time(seconds: float, language: str = "en") -> str:
@@ -117,6 +146,8 @@ def format_time(seconds: float, language: str = "en") -> str:
     sec = words.get("sec", "sec")
     if seconds < 1:
         return f"{seconds:g} {sec}"
+    if seconds == 3600 and words is _WORDS["en"]:  # as in Cookidoo's own recipes
+        return "60 min"
     hours, rest = divmod(int(seconds), 3600)
     minutes, seconds = divmod(rest, 60)
     parts = [(hours, words.get("h", "h")), (minutes, words.get("min", "min")), (seconds, sec)]
@@ -124,8 +155,14 @@ def format_time(seconds: float, language: str = "en") -> str:
 
 
 def render(settings: StepSettings, language: str) -> str:
-    """Settings as written in the step, e.g. "3 min/120°C/vitesse 1"."""
+    """
+    Settings as written in the step, e.g. "3 min/120°C/vitesse 1", in English with the icons
+    of Cookidoo's own recipes (readable() turns them into words).
+    """
     words = _words(language)
+    if words is _WORDS["en"]:
+        words = words | {"soft": f"speed {STIR_ICON}", "reverse": REVERSE_ICON}
+        words |= {mode: f"{words[mode]} {icon}" for mode, icon in _MODE_ICONS.items()}
     decimal = words.get("decimal_speed", ".")
 
     def speed(value: str) -> str:
@@ -212,21 +249,55 @@ def _annotation(settings: StepSettings, slot: str):
     return CookidooCustomAnnotation("MODE", slot, data, settings.mode)
 
 
+class _Slot(str):
+    """The words of an annotation, and where they are in the step."""
+
+    start: int
+
+
+class _StepText(str):
+    """
+    A step text that places annotations where we want them: cookidoo-api takes the first
+    occurrence of the words, which is in "Boil" for the oil of "Boil the oil".
+    """
+
+    def index(self, sub: str, *args) -> int:  # type: ignore[override]
+        return sub.start if isinstance(sub, _Slot) else super().index(sub, *args)
+
+
+def _slot(text: str, start: int, end: int) -> _Slot:
+    slot = _Slot(text[start:end])
+    slot.start = start
+    return slot
+
+
 def to_instruction(step: str | Step, language: str) -> str | CookidooInstruction:
     """A step as sent to Cookidoo, with its settings and links as annotations."""
     if isinstance(step, str):
         return step
-    text, annotations = step.text, []
+    text, annotations, taken = step.text, [], []
     for settings in step.settings:
         slot = render(settings, language)
         position = text.index(PLACEHOLDER)
         if slot in text[:position]:
-            raise ValueError(f"{slot!r} is written twice in one step: split the step")
+            raise ValueError(
+                f"{readable(slot, language)!r} is written twice in one step: split the step"
+            )
         text = text.replace(PLACEHOLDER, slot, 1)
+        taken.append((position, position + len(slot)))
         annotations.append(_annotation(settings, slot))
-    for link in step.ingredients:
-        annotations.append(CookidooIngredientAnnotation(link.text, link.ingredient))
-    return CookidooInstruction(text, annotations=annotations)
+    for link, span in zip(
+        step.ingredients, place_links(text, step.ingredients, taken), strict=True
+    ):
+        # Cookidoo's own recipes can link the same words twice ("salt and pepper")
+        if span is None and not (span := place(text, link.text, taken)):
+            raise ValueError(f"the ingredient link {link.text!r} overlaps a setting")
+        # Not CookidooIngredientAnnotation: it sends no amount, and refuses what Cookidoo's own
+        # recipes do, linking part of an ingredient ("30 g water" of "530 g water")
+        amount = amount_annotations(link.ingredient)
+        data = {"description": {"text": link.ingredient, "annotations": amount}}
+        annotations.append(CookidooCustomAnnotation("INGREDIENT", _slot(text, *span), data))
+    return CookidooInstruction(_StepText(text), annotations=annotations)
 
 
 def _span(text: str, position: object) -> tuple[int, int] | None:
@@ -313,7 +384,7 @@ def read_step(instruction: object) -> tuple[str | Step, int]:
         else:
             lost += 1
     found.sort(key=lambda item: item[0])
-    rebuilt, settings_list, start = "", [], 0
+    rebuilt, settings_list, start, moved = "", [], 0, []
     for (begin, end), settings in found:
         if begin < start:
             lost += 1
@@ -321,16 +392,42 @@ def read_step(instruction: object) -> tuple[str | Step, int]:
         rebuilt += text[start:begin] + PLACEHOLDER
         settings_list.append(settings)
         start = end
+        moved.append((end, len(rebuilt) - end))
     used = [span for span, _ in found]
-    ingredients = [
-        IngredientLink(text=text[begin:end], ingredient=description)
-        for (begin, end), description in sorted(links)
-        if not any(begin < e and s < end for s, e in used)
-    ]
-    if not (settings_list or ingredients):
+    kept = []
+    for (begin, end), description in sorted(links, key=lambda link: link[0]):
+        if not any(begin < e and s < end for s, e in used):
+            shift = next((by for after, by in reversed(moved) if begin >= after), 0)
+            kept.append(((begin + shift, end + shift), description))
+    if not (settings_list or kept):
         return text, lost
-    step = Step(text=rebuilt + text[start:], settings=settings_list, ingredients=ingredients)
-    return step, lost
+    rebuilt += text[start:]
+    ingredients = _unambiguous(blank(rebuilt), kept)
+    return Step(text=rebuilt, settings=settings_list, ingredients=ingredients), lost
+
+
+def _unambiguous(text: str, links: list[tuple[tuple[int, int], str]]) -> list[IngredientLink]:
+    """
+    Links hold words, not positions. One on the second "water" of a step would move to the first
+    when saved again, so its words are extended to the left ("Add water") until it stays.
+    """
+    spans = [span for span, _ in links]
+    result = [IngredientLink(text=text[b:e], ingredient=line) for (b, e), line in links]
+    for index, (begin, end) in enumerate(spans):
+        if spans.count((begin, end)) > 1:  # two ingredients share the words
+            continue
+        start = begin
+        for _ in range(4):
+            if place_links(text, result)[index] == (start, end):
+                break
+            before = re.search(r"[^\s\0]+\s+$", text[:start])
+            if not before or any(s < start and before.start() < e for s, e in spans):
+                break
+            start = before.start()
+            result[index].text = text[start:end]
+        if place_links(text, result)[index] != (start, end):
+            result[index].text = text[begin:end]
+    return result
 
 
 def _whole_minutes(seconds: int | None) -> int:
@@ -359,6 +456,7 @@ def editable_recipe(recipe: CookidooCustomRecipe, instructions: list) -> tuple[d
         # Cookidoo may store an active time longer than the total; the upload refuses that
         "prep_time": min(_whole_minutes(recipe.active_time), total_time),
         "total_time": total_time,
-        "hints": recipe.hints or None,
+        "hints": [hint for hint in recipe.hints if hint.strip()] or None,
+        "serving_unit": None if recipe.unit_text == DEFAULT_UNIT else recipe.unit_text,
     }
     return data, lost_in

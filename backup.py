@@ -48,7 +48,7 @@ from cookidoo_api import CookidooCollection, CookidooLocalizationConfig
 from cookidoo_api.helpers import _construct_recipe_url, cookidoo_custom_recipe_from_json
 
 from cookidoo_service import CookidooService, load_cookidoo_settings
-from guided import editable_recipe, label
+from guided import editable_recipe, readable
 from security import ID_PATTERN, install_log_redaction, redact
 
 STATE_FILE = ".state.json"
@@ -64,20 +64,10 @@ REFRESH_SPREAD = 12  # at most 1/12 of the catalogue recipes are downloaded agai
 # --- Text --------------------------------------------------------------------------------
 
 
-# Symbols of Cookidoo's icon font (Unicode private use area) in catalogue steps, seen in the
-# editor snapshots: the mode symbols follow the mode's name ("Teig kneten \ue001/2 Min."), so
-# they are dropped; the reverse symbol carries meaning of its own and becomes a word.
-MODE_SYMBOLS = "\ue001\ue008\ue00b\ue00d\ue019\ue01e\ue026"
-REVERSE_SYMBOL = "\ue003"
-UNKNOWN_SYMBOL = "[?]"
-
-
 def text(value: object, language: str = "en") -> str:
     """Cookidoo text as one plain line: markup removed, entities decoded, whitespace collapsed."""
     plain = html.unescape(re.sub(r"<[^>]+>", "", str(value or "")))
-    plain = plain.translate({ord(c): None for c in MODE_SYMBOLS})
-    plain = plain.replace(REVERSE_SYMBOL, label("reverse", language))
-    plain = re.sub("[\ue000-\uf8ff]", UNKNOWN_SYMBOL, plain)
+    plain = readable(plain, language)
     plain = re.sub(r"\s+([/.,])", r"\1", re.sub(r"\s+", " ", plain))
     return plain.strip()
 
