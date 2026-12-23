@@ -7,10 +7,10 @@
   to request exception", and creating left an empty recipe behind. Cookidoo now refuses a save
   that mixes sections of its editor, so recipes are saved one section at a time. It also refuses
   edits for a second or two after a recipe is created, so the first save is tried again
+
 ### Added
 - `set_custom_recipe_image`: set a custom recipe's photo from an image in the chat. ChatGPT
   passes the file itself (`openai/fileParams`); other clients can give a public https address
-### Added
 - `get_cooking_history`: the recipes Cookidoo recorded as cooked (catalogue and custom), newest
   first, with an optional date range and paging. Says what Cookidoo doesn't record: the
   servings, and whether a recipe was finished or only marked as cooked
