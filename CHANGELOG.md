@@ -10,6 +10,10 @@
 ### Added
 - `set_custom_recipe_image`: set a custom recipe's photo from an image in the chat. ChatGPT
   passes the file itself (`openai/fileParams`); other clients can give a public https address
+### Added
+- `get_cooking_history`: the recipes Cookidoo recorded as cooked (catalogue and custom), newest
+  first, with an optional date range and paging. Says what Cookidoo doesn't record: the
+  servings, and whether a recipe was finished or only marked as cooked
 
 ## [2.3.1] - 2026-12-05
 
