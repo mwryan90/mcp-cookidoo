@@ -7,6 +7,9 @@
   to request exception", and creating left an empty recipe behind. Cookidoo now refuses a save
   that mixes sections of its editor, so recipes are saved one section at a time. It also refuses
   edits for a second or two after a recipe is created, so the first save is tried again
+### Added
+- `set_custom_recipe_image`: set a custom recipe's photo from an image in the chat. ChatGPT
+  passes the file itself (`openai/fileParams`); other clients can give a public https address
 
 ## [2.3.1] - 2026-12-05
 
