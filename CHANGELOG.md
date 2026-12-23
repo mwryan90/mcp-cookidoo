@@ -7,6 +7,8 @@
   to request exception", and creating left an empty recipe behind. Cookidoo now refuses a save
   that mixes sections of its editor, so recipes are saved one section at a time. It also refuses
   edits for a second or two after a recipe is created, so the first save is tried again
+- HTTP mode printed a "Logging error" traceback for every request, because uvicorn's access log
+  can't format redacted records. The access log is now off
 
 ### Added
 - `set_custom_recipe_image`: set a custom recipe's photo from an image in the chat. ChatGPT
@@ -14,8 +16,6 @@
 - `get_cooking_history`: the recipes Cookidoo recorded as cooked (catalogue and custom), newest
   first, with an optional date range and paging. Says what Cookidoo doesn't record: the
   servings, and whether a recipe was finished or only marked as cooked
-- HTTP mode printed a "Logging error" traceback for every request, because uvicorn's access log
-  can't format redacted records. The access log is now off
 
 ## [2.3.1] - 2026-12-05
 

@@ -5,8 +5,26 @@ An MCP (Model Context Protocol) server for interacting with the Thermomix Cookid
 > **Disclaimer:** This is an unofficial project. The developers are not affiliated with,
 > endorsed by, or connected to Cookidoo, Vorwerk, Thermomix, or any of their subsidiaries or
 > trademarks. It uses Cookidoo's private web API with your own account: that may conflict with
-> Cookidoo's terms of use, and it can break whenever Cookidoo changes its site (a weekly live
-> test watches for that). Use it at your own risk.
+> Cookidoo's terms of use, and it can break whenever Cookidoo changes its site. Use it at your own risk.
+
+## About this fork
+
+This is Ryan Development's copy, which we run for our own households. It is based on
+[herp75/mcp-cookidoo](https://github.com/herp75/mcp-cookidoo) 2.3.1, itself a fork of the original
+[alexandrepa/mcp-cookidoo](https://github.com/alexandrepa/mcp-cookidoo). Most of the work here is
+theirs. What we add:
+
+- Saving custom recipes works again: Cookidoo started refusing the old way of saving
+- `set_custom_recipe_image`: set a recipe's photo from an image in the chat
+- `get_cooking_history`: the recipes Cookidoo recorded as cooked
+- No false logging errors in HTTP mode
+
+Each is offered to herp75 as a pull request. You're welcome to use this fork, but we don't offer
+support. We publish no releases or images: the Docker images, bundles and registry entry described
+below are herp75's and don't include our additions. Run it from a checkout to get them.
+
+**Updating from upstream:** now and then we check both repositories for fixes we want, read them, and
+merge or cherry-pick them on a branch once CI passes. Whoever deploys this should pin a commit.
 
 ## Features
 
