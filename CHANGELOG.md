@@ -11,7 +11,7 @@
   butterfly whisk above speed 4, turbo on hot food, the TM5/TM6 measuring cup in the lid at 95°C
   and hotter (New Zealand recall), an overfull bowl, soup or jam above 100°C or speed 2 on the TM7,
   dried kidney beans that aren't soaked and boiled for 10 minutes. Questioned: high speed on hot
-  food, too little steaming water, large batches, poultry and mince without a check for 75°C
+  food, too little steaming water, large batches
 
 ### Changed
 - **Custom recipes are saved the way Cookidoo stores its own.** Ingredient links carry their amount,

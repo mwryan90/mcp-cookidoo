@@ -41,7 +41,7 @@ less strict. This shows that good recipes pass, not that every unsafe one is cau
 | Browning 100 to 250 g meat, 4 to 8 min | [Cookidoo, high temperature](https://cookidoo.co.uk/foundation/en-GB/pages/tm-modes-explained-high-temperature) |
 | Hot soup in blend mode, 1 min to speed 8 | [Cookidoo, blend mode](https://cookidoo.co.uk/foundation/en-GB/pages/tm-modes-explained-blend) |
 | 250 g more water for each further 15 min of steaming | [Cookidoo, steaming](https://cookidoo.co.uk/foundation/en-GB/pages/tm-modes-explained-steaming) |
-| Poultry and mince 75°C in the centre for 30 s; dried kidney beans soaked 5 h and boiled briskly 10 min; frozen berries over 85°C for 1 min | [MPI, food safety at home](https://www.mpi.govt.nz/dmsdocument/3662/direct), [MPI, frozen berries](https://www.mpi.govt.nz/food-safety-home/safe-eat/making-frozen-berries-safe-to-eat), [MPI, natural toxins](https://www.mpi.govt.nz/food-safety-home/safe-eat/natural-toxins-in-vegetables-and-beans/) |
+| Dried kidney beans soaked 5 h and boiled briskly 10 min | [MPI, natural toxins](https://www.mpi.govt.nz/food-safety-home/safe-eat/natural-toxins-in-vegetables-and-beans/) |
 
 ## Settings by amount
 

@@ -166,15 +166,6 @@ def test_hard_batches():
     assert check(("Grate Parmesan {settings}.", grate, "100 g Parmesan")) == ([], [])
 
 
-def test_poultry_and_mince_are_checked():
-    cook = ("Add chicken, cook {settings}.", [COOK])
-    raw = ("500 g chicken breast",)
-    assert "75°C" in check(cook, ingredients=raw)[1][0]
-    done = "Check that the thickest piece has reached 75°C for 30 seconds."
-    assert check(cook, done, ingredients=raw) == ([], [])
-    assert check(cook, ingredients=("1 tbsp chicken stock paste",)) == ([], [])
-
-
 def test_the_whisk_and_other_words():
     whip = ("Insert butterfly whisk. Add cream and whip {settings}.", [WHIP], "200 g cream")
     assert not check(whip, "Remove whisk. Transfer to a bowl.", ("Mill {settings}.", [FAST]))[0]

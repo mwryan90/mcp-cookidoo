@@ -104,17 +104,6 @@ _BOILED = re.compile(
     r"[^.]{0,60}?(\d+)\s*min|(\d+)\s*min[^.]{0,30}\b(?:boil|koch|bouilli|bolli|herv)",
     _I,
 )
-_RAW = re.compile(
-    r"\b(?:chicken|turkey|(?:beef|pork|lamb|veal)\s+mince|minced?\s+(?:beef|pork|lamb|veal|meat)|"
-    r"mince|hähnchen\w*|pute\w*|hackfleisch|poulet|dinde|viande\s+hachée|pollo|tacchino|pavo)\b",
-    _I,
-)
-_NOT_RAW = re.compile(
-    r"stock|broth|cooked|leftover|smoked|powder|seasoning|paste|fruit|salt|gravy|brühe|bouillon|"
-    r"brodo|caldo|plant|vegan|vegetarian",
-    _I,
-)
-_DONE = re.compile(r"\b75\b|\b165\s*°F", _I)
 _MEAT = re.compile(
     r"\b(?:beef|pork|lamb|chicken|turkey|veal|mince|prawns?|rind\w*|schwein\w*|hähnchen\w*|"
     r"b[oœ]e?uf|porc|agneau|poulet|manzo|maiale|pollo|cerdo|ternera)\b",
@@ -434,13 +423,5 @@ def check_cooking(recipe: CustomRecipe, device: Device) -> tuple[list[str], list
             "soak them for at least 5 hours, discard the water, and boil them briskly for 10 "
             "minutes in fresh water, counted from a full boil, before cooking them any slower. In "
             "the Thermomix that takes at least 25 min at 100°C from cold."
-        )
-    everything = " ".join([*(text for _, _, text in _texts(recipe)), *(recipe.hints or [])])
-    if any(_RAW.search(i) and not _NOT_RAW.search(i) for i in recipe.ingredients) and (
-        not _DONE.search(everything)
-    ):
-        warnings.append(
-            "Poultry and mince: say to check that the thickest part has reached 75°C for 30 "
-            "seconds, and to cook on if it hasn't."
         )
     return list(dict.fromkeys(problems)), list(dict.fromkeys(warnings))

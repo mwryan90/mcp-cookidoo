@@ -10,11 +10,10 @@ from devices import Device
 SETTINGS = """\
 WHICH SETTINGS TO USE
 Read as time/temperature/speed; R is reverse. Too little can be fixed, too much can't: take the \
-lower time and say what done looks like and what to add ("chop 3 more seconds if needed"). For \
-food safety it is the other way round: see SAFETY. Time depends on amount, size and ripeness. \
-Doubling the amount does not double the time: chop, mill, whip and brown in batches instead; \
-heating a fuller bowl takes longer. About 1 litre from cold needs 10 to 12 min to reach 100, and \
-the time runs from the start: add that, or use hot liquid.
+lower time and say what done looks like and what to add ("chop 3 more seconds if needed"). Time \
+depends on amount, size and ripeness. Doubling the amount does not double the time: chop, mill, \
+whip and brown in batches instead; heating a fuller bowl takes longer. About 1 litre from cold \
+needs 10 to 12 min to reach 100, and the time runs from the start: add that, or use hot liquid.
 For anything not listed, or a dish you are unsure of, don't guess: search_recipes for two or \
 three similar recipes, read them with get_recipe_details and use the settings they agree on for a \
 similar amount.
@@ -43,7 +42,7 @@ Mill and crush (bowl completely dry)
 min/10; rice 100 to 150 g 90 s/10.
 - Ice cubes, separate, 200 to 500 g 3 to 8 s/5. Sorbet from frozen fruit: recipes differ too \
 much, follow a Cookidoo one, softened 5 to 10 min first, in stages, scraping down with the \
-machine stopped. Frozen berries eaten uncooked: see SAFETY.
+machine stopped.
 Mix, whip, knead
 - Whip cream: cold, butterfly whisk, speed 3, 200 to 600 g: preset 20 to 30 s, then a few seconds \
 at a time to the peaks wanted, usually 30 to 90 s in all. Say to watch it: it becomes butter.
@@ -112,15 +111,8 @@ chunks with it. Say when to insert it and when to remove it.
 - Hard or frozen pieces no bigger than an ice cube. Batches: hard cheese 150 g, dates 200 g, \
 grain 250 g{browning}. No bones, fruit stones or solidly frozen meat. Spatula only with the \
 machine stopped.
-- Chicken, turkey and anything with mince: say to check that the thickest part has reached 75°C \
-for 30 seconds and to cook on if not; colour proves nothing. After raw meat, wash the bowl, blade \
-and lid before anything eaten raw.
-- Kidney beans: use tinned. Dried ones are poisonous until boiled: soak 5 h or more, discard the \
-water, then boil briskly in fresh water for 10 min counted from a full boil, best on the stove; \
-in the Thermomix 25 min/100 from cold. Never slow-cook or simmer them before that.
-- Frozen berries eaten uncooked (sorbet, smoothie): New Zealand advises heating them first, over \
-85°C for 1 min, or to the boil. Say so when eggs stay raw or runny. Leftovers: in the fridge \
-within 2 hours, reheat once until piping hot.
+- Dried kidney beans: soak, drain, then 10 min at a full boil before any gentler cooking. In the \
+Thermomix that is 25 min/100 from cold. Tinned ones are easier.
 - Modes that can't be preset (slow cook, sous vide, fermentation, sugar stages, thicken, open \
 cooking): offer the manual equivalent if there is a safe one, otherwise point the user to a \
 Cookidoo recipe. Never imitate caramel or high heat with manual settings.
