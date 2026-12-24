@@ -8,9 +8,10 @@ from devices import (
     MODE_RULES,
     MODES,
     Device,
+    ModeCatalog,
     describe_time,
 )
-from recipe_guide import GUIDE
+from recipe_guide import recipe_guide
 from tools.common import READ_ONLY, tool
 
 _EXAMPLES = {
@@ -46,18 +47,33 @@ def _limits(mode: str, device: Device) -> str:
     return "; ".join(parts) or "no settings"
 
 
+async def _resolve(device: Device | None) -> tuple[Device, str, ModeCatalog]:
+    """(device, where it comes from, its modes), also without a configured account."""
+    import server  # late import: server registers this module
+
+    try:
+        service = server._get_service()
+    except Exception:
+        source = "given" if device else "default (Cookidoo not configured)"
+        return device or DEFAULT_DEVICE, source, BUILTIN_CATALOG
+    resolved, source = await service.resolve_device(device)
+    return resolved, source, await service.get_mode_catalog()
+
+
 @tool(READ_ONLY)
 async def get_recipe_guide(device: Device | None = None) -> str:
     """
     How to write a custom recipe that looks and cooks like one of Cookidoo's own: ingredient
-    list, steps, settings, equipment and hints, with a complete example, followed by what the
-    device supports (the output of get_thermomix_modes). Call it once before writing or
-    converting a recipe.
+    list, steps, equipment and hints; which time, temperature and speed suit each job and amount;
+    what is unsafe; a complete example; and what the device supports (the output of
+    get_thermomix_modes). Call it before writing, converting or changing a recipe, and before
+    advising on Thermomix settings.
 
     Args:
         device: "TM5", "TM6" or "TM7". Default: as for generate_recipe_structure
     """
-    return f"{GUIDE}\n{await get_thermomix_modes(device)}"
+    resolved, _, _ = await _resolve(device)
+    return f"{recipe_guide(resolved)}\n{await get_thermomix_modes(device)}"
 
 
 @tool(READ_ONLY)
@@ -70,19 +86,7 @@ async def get_thermomix_modes(device: Device | None = None) -> str:
     Args:
         device: "TM5", "TM6" or "TM7". Default: as for generate_recipe_structure
     """
-    import server  # late import: server registers this module
-
-    try:
-        service = server._get_service()
-    except Exception:
-        service = None
-    if service is None:
-        resolved: Device = device or DEFAULT_DEVICE
-        source = "given" if device else "default (Cookidoo not configured)"
-        catalog = BUILTIN_CATALOG
-    else:
-        resolved, source = await service.resolve_device(device)
-        catalog = await service.get_mode_catalog()
+    resolved, source, catalog = await _resolve(device)
 
     varoma = ', or "varoma" (TM6 only)' if resolved == "TM6" else ""
     lines = [

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+- `get_recipe_guide` says which time, temperature and speed suit each job and amount (chopping,
+  milling, dough, whipping, sauces, meat, steaming, …) and what is unsafe on the TM5, TM6 or TM7.
+  From Vorwerk's manuals and charts, settings measured in 643 Cookidoo recipes, and tested recipes
+  elsewhere: `docs/cooking-settings.md`
+- Recipes are checked for settings that would harm the machine, the cook or the food. Refused: the
+  butterfly whisk above speed 4, turbo on hot food, the TM5/TM6 measuring cup in the lid at 95°C
+  and hotter (New Zealand recall), an overfull bowl, soup or jam above 100°C or speed 2 on the TM7,
+  dried kidney beans that aren't soaked and boiled for 10 minutes. Questioned: high speed on hot
+  food, too little steaming water, large batches, poultry and mince without a check for 75°C
+
 ### Changed
 - **Custom recipes are saved the way Cookidoo stores its own.** Ingredient links carry their amount,
   so the Thermomix shows what to weigh in; English settings use Cookidoo's labels and symbols

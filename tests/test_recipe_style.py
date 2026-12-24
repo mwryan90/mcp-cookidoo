@@ -7,7 +7,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
 import server
-from recipe_guide import EXAMPLE, GUIDE
+from recipe_guide import GUIDE, example
 from recipe_style import amount_annotations, as_settings, review, tidy, typed_settings
 from schemas import CustomRecipe
 
@@ -284,16 +284,19 @@ async def test_the_example_of_the_guide_is_a_model_recipe(monkeypatch, device):
 
     monkeypatch.setattr(server, "_get_service", not_configured)
     async with Client(server.mcp) as client:
-        made = await client.call_tool("generate_recipe_structure", {**EXAMPLE, "device": device})
+        recipe = {**example(device), "device": device}
+        made = await client.call_tool("generate_recipe_structure", recipe)
         guide = await client.call_tool("get_recipe_guide", {"device": device})
     returned = json.loads(made.content[0].text)
     assert [s if isinstance(s, str) else s["text"] for s in returned["steps"]] == [
-        s if isinstance(s, str) else s["text"] for s in EXAMPLE["steps"]
+        s if isinstance(s, str) else s["text"] for s in example(device)["steps"]
     ]
     assert "closer to Cookidoo" not in made.content[1].text
-    assert "Warning" not in made.content[1].text
+    assert "Warning" not in made.content[1].text and "Fix before" not in made.content[1].text
     assert guide.content[0].text.startswith(GUIDE)
     assert f"Thermomix {device}" in guide.content[0].text
+    assert f"SAFETY, on the {device}" in guide.content[0].text
+    assert ("measuring cup" in json.dumps(example(device))) == (device != "TM7")
 
 
 async def test_generate_refuses_settings_typed_as_text(monkeypatch):

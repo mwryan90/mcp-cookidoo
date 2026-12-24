@@ -217,7 +217,7 @@ safety layer on top of your client's approval prompt.
 | `delete_collection` † | destructive | Delete a custom collection (its recipes are kept) |
 | `add_to_collection` / `remove_from_collection` | write / destructive | Add or remove recipes in a custom collection |
 | **Thermomix** | | |
-| `get_recipe_guide` | read | How Cookidoo writes its recipes, with a full example and the device's limits; read before writing one |
+| `get_recipe_guide` | read | How Cookidoo writes its recipes, which settings suit each job and amount, what is unsafe, a full example and the device's limits; read before writing one |
 | `get_thermomix_modes` | read | Settings and modes a device supports, with limits and examples |
 | **Account** | | |
 | `connect_to_cookidoo` | read | Check the configuration / force a fresh login (optional, tools log in automatically) |

@@ -35,6 +35,8 @@ FILES = [
     "security.py",
     "recipe_images.py",
     "devices.py",
+    "cooking_checks.py",
+    "cooking_guide.py",
     "recipe_guide.py",
     "recipe_style.py",
     "prompt.md",

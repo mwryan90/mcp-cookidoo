@@ -16,6 +16,8 @@ short text for the model. Everything that talks to Cookidoo goes through the ser
 | `guided.py` | Steps ↔ Cookidoo annotations: writes settings into the step text (en/fr/de) and back (`to_instruction`, `from_raw`) |
 | `recipe_style.py` | What makes a recipe look like Cookidoo's own: amounts in ingredients, completing and placing links (`tidy`, `place_links`), settings typed as text, `review` |
 | `recipe_guide.py` | The writing guide and example returned by `get_recipe_guide` |
+| `cooking_guide.py` | Its settings table and safety rules per device; sources in `docs/cooking-settings.md` |
+| `cooking_checks.py` | `check_cooking`: refuses or warns about settings that would harm the machine, the cook or the food |
 | `devices.py` | TM5/TM6/TM7 limits (`MODE_RULES`), `check_steps`, `ModeCatalog`, the editor-page parser |
 | `recipe_images.py` | Image path allowlist, validation and re-encoding, the signed Cloudinary upload |
 | `security.py` | Secret redaction (logs and errors), ID validation, HTTP bearer-token middleware, bind checks |
