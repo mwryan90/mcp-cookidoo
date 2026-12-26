@@ -24,6 +24,11 @@ searches from soup to sorbet) were counted by job. Only the counts were kept. So
 | Whip with the butterfly whisk | 92 | speed 3 or 4, never more |
 | Heating, all jobs | 1,100 settings | speed 4 or less, with one exception |
 
+Softening time follows the weight: in a closer look at 34 recipes, 100 to 240 g of vegetables mostly
+took 3 to 5 min and 320 to 450 g of onion or leek 10 to 12 min. In a home test on a TM7, 235 g of
+onion, carrot, celery, ginger and garlic was at 95°C after 5 min at 120°C and turned out well after
+10 min, so the guide allows 8 to 10 min for firm vegetables.
+
 The checks were run over the same recipes to find false alarms. Three are refused, each for a
 setting the current manual or recall rules out (a casserole at 110°C, a soup at speed 3 on the TM7,
 a soup with the measuring cup in at 100°C), and one because its amount could not be read. Warnings

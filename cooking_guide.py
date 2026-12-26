@@ -59,8 +59,11 @@ flour.
 - Mayonnaise, 1 egg and 250 g oil: 90 s to 2 min/4, the oil poured slowly onto the closed lid. \
 Dressing 20 s/5.
 Cook
-- Soften onion in 20 to 30 g fat: 3 min/120/1; with more vegetables 5 min. Golden onions 10 to 15 \
-min/120/R/1. Spices in the fat 1 to 2 min/120/1.
+- Soften chopped vegetables in 20 to 40 g fat: one onion (100 g) 3 min/120/1; 150 to 250 g 5 min, \
+or 8 to 10 min with firm ones such as carrot and celery; 350 to 450 g of leek or onion 10 to 12 \
+min. 120 is the target, not what they reach: their water holds them below 100 at first, which \
+softens but does not brown, so say in the step "until softened" and to add 2 to 3 min if they are \
+still firm. Golden onions 10 to 15 min/120/R/1. Spices in the fat 1 to 2 min/120/1.
 - Vegetable soup, 2 to 3 cm pieces: with 500 g water or more 20 min/100/1. Tender first, then \
 blend (see SAFETY).
 - Sauce or curry with 500 to 800 g chicken in 3 cm pieces: 15 to 20 min/100/R/soft or 1; 8 to 10 \
